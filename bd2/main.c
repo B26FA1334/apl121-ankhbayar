@@ -175,3 +175,64 @@ void handleChoice(int choice, Student *list, int *count)
     }
 }
 
+/* ---------- Голч бодох ---------- */
+
+/* Монгол улсын их дээд сургуулийн 4.0 шкал */
+double scoreToPoint(int score)
+{
+    if (score >= 96) return 4.0;
+    if (score >= 91) return 3.7;
+    if (score >= 88) return 3.3;
+    if (score >= 84) return 3.0;
+    if (score >= 81) return 2.7;
+    if (score >= 78) return 2.3;
+    if (score >= 74) return 2.0;
+    if (score >= 71) return 1.7;
+    if (score >= 68) return 1.3;
+    if (score >= 64) return 1.0;
+    if (score >= 60) return 0.7;
+    return 0.0;
+}
+
+const char *scoreToLetter(int score)
+{
+    if (score >= 96) return "A";
+    if (score >= 91) return "A-";
+    if (score >= 88) return "B+";
+    if (score >= 84) return "B";
+    if (score >= 81) return "B-";
+    if (score >= 78) return "C+";
+    if (score >= 74) return "C";
+    if (score >= 71) return "C-";
+    if (score >= 68) return "D+";
+    if (score >= 64) return "D";
+    if (score >= 60) return "D-";
+    return "F";
+}
+
+/* РЕКУРСИВ: n хичээлийн (үнэлгээний оноо x кредит)-ийн нийлбэр.
+   Суурь тохиолдол: хичээл үлдээгүй бол 0.
+   Алхам: эхний хичээлийн оноо + үлдсэн n-1 хичээлийн нийлбэр. */
+double sumPoints(const Course *c, int n)
+{
+    if (n <= 0)
+        return 0.0;
+    return scoreToPoint(c[0].score) * c[0].credit + sumPoints(c + 1, n - 1);
+}
+
+/* РЕКУРСИВ: нийт кредит */
+int sumCredits(const Course *c, int n)
+{
+    if (n <= 0)
+        return 0;
+    return c[0].credit + sumCredits(c + 1, n - 1);
+}
+
+/* Голч = Σ(оноо x кредит) / Σкредит */
+double calcGpa(const Student *s)
+{
+    int credits = sumCredits(s->courses, s->courseCount);
+    if (credits == 0)
+        return 0.0;                 /* 0-д хуваахаас сэргийлнэ */
+    return sumPoints(s->courses, s->courseCount) / credits;
+}
