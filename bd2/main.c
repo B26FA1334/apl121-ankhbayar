@@ -161,15 +161,19 @@ void handleChoice(int choice, Student *list, int *count)
     switch (choice) {
     case 1: addStudent(list, count); break;
     case 2: listStudents(list, *count); break;
+    case 3: searchById(list, *count); break;
+    case 4: searchByName(list, *count); break;
     case 5:
         id = readInt("Оюутны ID: ", 1, 999999);
         idx = findById(list, *count, id);
         if (idx < 0) printf("  %d ID-тай оюутан олдсонгүй.\n", id);
         else addCourse(&list[idx]);              /* заагчаар дамжуулж өөрчилнө */
         break;
-    case 3:
-    case 4:
     case 6:
+        sortByGpa(list, *count);
+        printf("Голчоор буурахаар эрэмбэллээ.\n");
+        listStudents(list, *count);
+        break;
     case 7:
     case 8:
     case 9:
@@ -324,4 +328,51 @@ int findById(const Student *list, int count, int id)
         if (list[i].id == id)
             return i;
     return -1;
+}
+
+void searchById(const Student *list, int count)
+{
+    int id = readInt("Хайх ID: ", 1, 999999);
+    int idx = findById(list, count, id);
+    if (idx < 0)
+        printf("  %d ID-тай оюутан олдсонгүй.\n", id);
+    else
+        printf("  Олдлоо: %d  %s  голч %.2f\n", list[idx].id, list[idx].name,
+               calcGpa(&list[idx]));
+}
+
+/* Нэрээр хайна: бүтэн нэр (strcmp) эсвэл нэрийн хэсэг (strstr) */
+void searchByName(const Student *list, int count)
+{
+    char key[NAME_LEN];
+    int found = 0;
+    readText("Хайх нэр (бүтэн эсвэл хэсэг): ", key, NAME_LEN);
+
+    for (int i = 0; i < count; i++) {
+        if (strcmp(list[i].name, key) == 0 || strstr(list[i].name, key) != NULL) {
+            printf("  %d  %s  голч %.2f\n", list[i].id, list[i].name, calcGpa(&list[i]));
+            found++;
+        }
+    }
+    if (found == 0)
+        printf("  \"%s\" нэртэй оюутан олдсонгүй.\n", key);
+}
+
+/* ---------- Эрэмбэлэлт ---------- */
+
+/* Bubble sort: голч ихээс бага руу. Массивыг заагчаар авч байрыг нь солино. */
+void sortByGpa(Student *list, int count)
+{
+    for (int i = 0; i < count - 1; i++) {
+        int swapped = 0;
+        for (int j = 0; j < count - 1 - i; j++) {
+            if (calcGpa(&list[j]) < calcGpa(&list[j + 1])) {
+                Student tmp = list[j];
+                list[j] = list[j + 1];
+                list[j + 1] = tmp;
+                swapped = 1;
+            }
+        }
+        if (!swapped) break;   /* аль хэдийн эрэмбэлэгдсэн */
+    }
 }
