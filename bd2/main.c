@@ -156,14 +156,19 @@ void showMenu(void)
 
 void handleChoice(int choice, Student *list, int *count)
 {
-    (void)list; (void)count;
+    int id, idx;
 
     switch (choice) {
-    case 1:
-    case 2:
+    case 1: addStudent(list, count); break;
+    case 2: listStudents(list, *count); break;
+    case 5:
+        id = readInt("Оюутны ID: ", 1, 999999);
+        idx = findById(list, *count, id);
+        if (idx < 0) printf("  %d ID-тай оюутан олдсонгүй.\n", id);
+        else addCourse(&list[idx]);              /* заагчаар дамжуулж өөрчилнө */
+        break;
     case 3:
     case 4:
-    case 5:
     case 6:
     case 7:
     case 8:
@@ -235,4 +240,88 @@ double calcGpa(const Student *s)
     if (credits == 0)
         return 0.0;                 /* 0-д хуваахаас сэргийлнэ */
     return sumPoints(s->courses, s->courseCount) / credits;
+}
+
+/* ---------- Оюутан нэмэх ---------- */
+
+/* list массив болон count-ийг заагчаар авч өөрчилнө */
+void addStudent(Student *list, int *count)
+{
+    if (*count >= MAX_STUDENTS) {
+        printf("  Жагсаалт дүүрсэн байна.\n");
+        return;
+    }
+    Student *s = &list[*count];
+    int id = readInt("Оюутны ID (1-999999): ", 1, 999999);
+    if (findById(list, *count, id) >= 0) {
+        printf("  %d ID аль хэдийн бүртгэлтэй.\n", id);
+        return;
+    }
+    s->id = id;
+    readText("Нэр: ", s->name, NAME_LEN);
+    s->courseCount = 0;
+
+    int n = readInt("Хэдэн хичээлийн дүн оруулах вэ (0-10): ", 0, MAX_COURSES);
+    for (int i = 0; i < n; i++)
+        addCourse(s);
+
+    (*count)++;
+    printf("  %s нэмэгдлээ. Голч: %.2f\n", s->name, calcGpa(s));
+}
+
+/* Нэг оюутны struct-ийг заагчаар авч хичээл нэмнэ */
+void addCourse(Student *s)
+{
+    if (s->courseCount >= MAX_COURSES) {
+        printf("  Хичээлийн тоо дээд хэмжээндээ хүрсэн.\n");
+        return;
+    }
+    Course *c = &s->courses[s->courseCount];
+    readText("  Хичээлийн нэр: ", c->name, COURSE_LEN);
+    c->score  = readInt("  Оноо (0-100): ", 0, 100);
+    c->credit = readInt("  Кредит (1-6): ", 1, 6);
+    s->courseCount++;
+}
+
+/* ---------- Харуулах, хайх ---------- */
+
+/* Кирилл үсэг UTF-8-д 2 байт эзэлдэг тул printf("%-20s") багана зөрүүлдэг.
+   Энэ функц үсгийн тоогоор (strlen-ээр байт тоолж, үргэлжлэл байтыг хасаж) зай нөхнө. */
+void printCol(const char *text, int width)
+{
+    int letters = 0;
+    size_t len = strlen(text);
+    for (size_t i = 0; i < len; i++)
+        if (((unsigned char)text[i] & 0xC0) != 0x80)   /* шинэ тэмдэгтийн эхлэл */
+            letters++;
+    printf("%s", text);
+    for (int i = letters; i < width; i++)
+        putchar(' ');
+}
+
+void listStudents(const Student *list, int count)
+{
+    if (count == 0) {
+        printf("  Бүртгэлтэй оюутан алга.\n");
+        return;
+    }
+    printf("\n%-8s ", "ID");
+    printCol("Нэр", 25);
+    printf(" Кредит   Голч\n");
+    printf("------------------------------------------------\n");
+    for (int i = 0; i < count; i++) {
+        printf("%-8d ", list[i].id);
+        printCol(list[i].name, 25);
+        printf(" %6d %6.2f\n", sumCredits(list[i].courses, list[i].courseCount),
+               calcGpa(&list[i]));
+    }
+}
+
+/* Шугаман хайлт: олдвол индекс, үгүй бол -1 */
+int findById(const Student *list, int count, int id)
+{
+    for (int i = 0; i < count; i++)
+        if (list[i].id == id)
+            return i;
+    return -1;
 }
