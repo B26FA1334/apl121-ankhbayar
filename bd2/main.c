@@ -71,13 +71,21 @@ int main(void)
     SetConsoleCP(65001);
 #endif
 
+    if (loadFromFile(list, &count))
+        printf("Файлаас %d оюутны мэдээлэл ачааллаа.\n", count);
+    else
+        printf("Өгөгдлийн файл олдсонгүй, хоосон жагсаалтаар эхэллээ.\n");
+
     do {
         showMenu();
         choice = readInt("Сонголт: ", 0, 9);
         handleChoice(choice, list, &count);
     } while (choice != 0);
 
-    printf("Баяртай!\n");
+    if (saveToFile(list, count))
+        printf("Өгөгдөл хадгалагдлаа. Баяртай!\n");
+    else
+        printf("Анхаар: файлд хадгалж чадсангүй (%s).\n", DATA_FILE);
     return 0;
 }
 
@@ -174,14 +182,61 @@ void handleChoice(int choice, Student *list, int *count)
         printf("Голчоор буурахаар эрэмбэллээ.\n");
         listStudents(list, *count);
         break;
+    case 9:
+        if (saveToFile(list, *count)) printf("Хадгаллаа.\n");
+        else printf("Хадгалж чадсангүй.\n");
+        break;
     case 7:
     case 8:
-    case 9:
         printf("Энэ хэсэг хийгдэж байна.\n");
         break;
     case 0: break;
     default: printf("Буруу сонголт.\n");
     }
+}
+
+/* ---------- Файл ---------- */
+
+/* Формат:  id|нэр|хичээлийн_тоо
+            хичээл|оноо|кредит   (хичээл бүрт нэг мөр) */
+int loadFromFile(Student *list, int *count)
+{
+    FILE *fp = fopen(DATA_FILE, "r");
+    if (fp == NULL) return 0;
+
+    *count = 0;
+    Student s;
+    while (*count < MAX_STUDENTS &&
+           fscanf(fp, " %d|%49[^|]|%d", &s.id, s.name, &s.courseCount) == 3) {
+        if (s.courseCount < 0 || s.courseCount > MAX_COURSES) break; /* эвдэрсэн файл */
+        int ok = 1;
+        for (int i = 0; i < s.courseCount; i++) {
+            Course *c = &s.courses[i];
+            if (fscanf(fp, " %39[^|]|%d|%d", c->name, &c->score, &c->credit) != 3) {
+                ok = 0;
+                break;
+            }
+        }
+        if (!ok) break;
+        list[(*count)++] = s;
+    }
+    fclose(fp);
+    return 1;
+}
+
+int saveToFile(const Student *list, int count)
+{
+    FILE *fp = fopen(DATA_FILE, "w");
+    if (fp == NULL) return 0;
+
+    for (int i = 0; i < count; i++) {
+        fprintf(fp, "%d|%s|%d\n", list[i].id, list[i].name, list[i].courseCount);
+        for (int j = 0; j < list[i].courseCount; j++)
+            fprintf(fp, "%s|%d|%d\n", list[i].courses[j].name,
+                    list[i].courses[j].score, list[i].courses[j].credit);
+    }
+    fclose(fp);
+    return 1;
 }
 
 /* ---------- Голч бодох ---------- */
