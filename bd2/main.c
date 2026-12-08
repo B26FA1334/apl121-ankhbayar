@@ -145,6 +145,20 @@ void readText(const char *prompt, char *buf, int size)
     }
 }
 
+/* Кирилл үсэг UTF-8-д 2 байт эзэлдэг тул printf("%-20s") багана зөрүүлдэг.
+   Энэ функц үсгийн тоогоор (strlen-ээр байт тоолж, үргэлжлэл байтыг хасаж) зай нөхнө. */
+void printCol(const char *text, int width)
+{
+    int letters = 0;
+    size_t len = strlen(text);
+    for (size_t i = 0; i < len; i++)
+        if (((unsigned char)text[i] & 0xC0) != 0x80)   /* шинэ тэмдэгтийн эхлэл */
+            letters++;
+    printf("%s", text);
+    for (int i = letters; i < width; i++)
+        putchar(' ');
+}
+
 /* ---------- Цэс ---------- */
 
 void showMenu(void)
@@ -182,13 +196,16 @@ void handleChoice(int choice, Student *list, int *count)
         printf("Голчоор буурахаар эрэмбэллээ.\n");
         listStudents(list, *count);
         break;
+    case 7:
+        id = readInt("Оюутны ID: ", 1, 999999);
+        idx = findById(list, *count, id);
+        if (idx < 0) printf("  %d ID-тай оюутан олдсонгүй.\n", id);
+        else printTranscript(&list[idx]);
+        break;
+    case 8: deleteStudent(list, count); break;
     case 9:
         if (saveToFile(list, *count)) printf("Хадгаллаа.\n");
         else printf("Хадгалж чадсангүй.\n");
-        break;
-    case 7:
-    case 8:
-        printf("Энэ хэсэг хийгдэж байна.\n");
         break;
     case 0: break;
     default: printf("Буруу сонголт.\n");
@@ -239,69 +256,7 @@ int saveToFile(const Student *list, int count)
     return 1;
 }
 
-/* ---------- Голч бодох ---------- */
-
-/* Монгол улсын их дээд сургуулийн 4.0 шкал */
-double scoreToPoint(int score)
-{
-    if (score >= 96) return 4.0;
-    if (score >= 91) return 3.7;
-    if (score >= 88) return 3.3;
-    if (score >= 84) return 3.0;
-    if (score >= 81) return 2.7;
-    if (score >= 78) return 2.3;
-    if (score >= 74) return 2.0;
-    if (score >= 71) return 1.7;
-    if (score >= 68) return 1.3;
-    if (score >= 64) return 1.0;
-    if (score >= 60) return 0.7;
-    return 0.0;
-}
-
-const char *scoreToLetter(int score)
-{
-    if (score >= 96) return "A";
-    if (score >= 91) return "A-";
-    if (score >= 88) return "B+";
-    if (score >= 84) return "B";
-    if (score >= 81) return "B-";
-    if (score >= 78) return "C+";
-    if (score >= 74) return "C";
-    if (score >= 71) return "C-";
-    if (score >= 68) return "D+";
-    if (score >= 64) return "D";
-    if (score >= 60) return "D-";
-    return "F";
-}
-
-/* РЕКУРСИВ: n хичээлийн (үнэлгээний оноо x кредит)-ийн нийлбэр.
-   Суурь тохиолдол: хичээл үлдээгүй бол 0.
-   Алхам: эхний хичээлийн оноо + үлдсэн n-1 хичээлийн нийлбэр. */
-double sumPoints(const Course *c, int n)
-{
-    if (n <= 0)
-        return 0.0;
-    return scoreToPoint(c[0].score) * c[0].credit + sumPoints(c + 1, n - 1);
-}
-
-/* РЕКУРСИВ: нийт кредит */
-int sumCredits(const Course *c, int n)
-{
-    if (n <= 0)
-        return 0;
-    return c[0].credit + sumCredits(c + 1, n - 1);
-}
-
-/* Голч = Σ(оноо x кредит) / Σкредит */
-double calcGpa(const Student *s)
-{
-    int credits = sumCredits(s->courses, s->courseCount);
-    if (credits == 0)
-        return 0.0;                 /* 0-д хуваахаас сэргийлнэ */
-    return sumPoints(s->courses, s->courseCount) / credits;
-}
-
-/* ---------- Оюутан нэмэх ---------- */
+/* ---------- Оюутан нэмэх, устгах ---------- */
 
 /* list массив болон count-ийг заагчаар авч өөрчилнө */
 void addStudent(Student *list, int *count)
@@ -342,21 +297,21 @@ void addCourse(Student *s)
     s->courseCount++;
 }
 
-/* ---------- Харуулах, хайх ---------- */
-
-/* Кирилл үсэг UTF-8-д 2 байт эзэлдэг тул printf("%-20s") багана зөрүүлдэг.
-   Энэ функц үсгийн тоогоор (strlen-ээр байт тоолж, үргэлжлэл байтыг хасаж) зай нөхнө. */
-void printCol(const char *text, int width)
+void deleteStudent(Student *list, int *count)
 {
-    int letters = 0;
-    size_t len = strlen(text);
-    for (size_t i = 0; i < len; i++)
-        if (((unsigned char)text[i] & 0xC0) != 0x80)   /* шинэ тэмдэгтийн эхлэл */
-            letters++;
-    printf("%s", text);
-    for (int i = letters; i < width; i++)
-        putchar(' ');
+    int id = readInt("Устгах оюутны ID: ", 1, 999999);
+    int idx = findById(list, *count, id);
+    if (idx < 0) {
+        printf("  %d ID-тай оюутан олдсонгүй.\n", id);
+        return;
+    }
+    printf("  %s устгагдлаа.\n", list[idx].name);
+    for (int i = idx; i < *count - 1; i++)   /* ард талынхыг нэг нэгээр урагшлуулна */
+        list[i] = list[i + 1];
+    (*count)--;
 }
+
+/* ---------- Харуулах, хайх ---------- */
 
 void listStudents(const Student *list, int count)
 {
@@ -430,4 +385,83 @@ void sortByGpa(Student *list, int count)
         }
         if (!swapped) break;   /* аль хэдийн эрэмбэлэгдсэн */
     }
+}
+
+/* ---------- Голч бодох ---------- */
+
+/* Монгол улсын их дээд сургуулийн 4.0 шкал */
+double scoreToPoint(int score)
+{
+    if (score >= 96) return 4.0;
+    if (score >= 91) return 3.7;
+    if (score >= 88) return 3.3;
+    if (score >= 84) return 3.0;
+    if (score >= 81) return 2.7;
+    if (score >= 78) return 2.3;
+    if (score >= 74) return 2.0;
+    if (score >= 71) return 1.7;
+    if (score >= 68) return 1.3;
+    if (score >= 64) return 1.0;
+    if (score >= 60) return 0.7;
+    return 0.0;
+}
+
+const char *scoreToLetter(int score)
+{
+    if (score >= 96) return "A";
+    if (score >= 91) return "A-";
+    if (score >= 88) return "B+";
+    if (score >= 84) return "B";
+    if (score >= 81) return "B-";
+    if (score >= 78) return "C+";
+    if (score >= 74) return "C";
+    if (score >= 71) return "C-";
+    if (score >= 68) return "D+";
+    if (score >= 64) return "D";
+    if (score >= 60) return "D-";
+    return "F";
+}
+
+/* РЕКУРСИВ: n хичээлийн (үнэлгээний оноо x кредит)-ийн нийлбэр.
+   Суурь тохиолдол: хичээл үлдээгүй бол 0.
+   Алхам: эхний хичээлийн оноо + үлдсэн n-1 хичээлийн нийлбэр. */
+double sumPoints(const Course *c, int n)
+{
+    if (n <= 0)
+        return 0.0;
+    return scoreToPoint(c[0].score) * c[0].credit + sumPoints(c + 1, n - 1);
+}
+
+/* РЕКУРСИВ: нийт кредит */
+int sumCredits(const Course *c, int n)
+{
+    if (n <= 0)
+        return 0;
+    return c[0].credit + sumCredits(c + 1, n - 1);
+}
+
+/* Голч = Σ(оноо x кредит) / Σкредит */
+double calcGpa(const Student *s)
+{
+    int credits = sumCredits(s->courses, s->courseCount);
+    if (credits == 0)
+        return 0.0;                 /* 0-д хуваахаас сэргийлнэ */
+    return sumPoints(s->courses, s->courseCount) / credits;
+}
+
+void printTranscript(const Student *s)
+{
+    printf("\n========== ДҮНГИЙН ХУУДАС ==========\n");
+    printf("ID: %d\nНэр: %s\n", s->id, s->name);
+    printf("------------------------------------\n");
+    printCol("Хичээл", 20);
+    printf("  Оноо Кредит Үсэг\n");
+    for (int i = 0; i < s->courseCount; i++) {
+        printCol(s->courses[i].name, 20);
+        printf(" %5d %6d %4s\n", s->courses[i].score, s->courses[i].credit,
+               scoreToLetter(s->courses[i].score));
+    }
+    printf("------------------------------------\n");
+    printf("Нийт кредит: %d   Голч (GPA): %.2f\n",
+           sumCredits(s->courses, s->courseCount), calcGpa(s));
 }
