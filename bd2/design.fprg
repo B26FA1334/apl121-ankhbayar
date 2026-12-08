@@ -1,0 +1,145 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="3.0">
+    <attributes>
+        <attribute name="name" value="design"/>
+        <attribute name="authors" value=""/>
+        <attribute name="about" value="APL121 BD2: Оюутны дүнгийн систем, үндсэн цэс, ID хайлт, голчоор эрэмбэлэх"/>
+    </attributes>
+    <function name="Main" type="None" variable="">
+        <parameters/>
+        <body>
+            <declare name="ids" type="Integer" array="True" size="100"/>
+            <declare name="names" type="String" array="True" size="100"/>
+            <declare name="gpas" type="Real" array="True" size="100"/>
+            <declare name="count, choice, id, idx, i" type="Integer" array="False" size=""/>
+            <comment text="Жишээ өгөгдөл (C программд файлаас ачаална)"/>
+            <assign variable="ids[0]" expression="1001"/>
+            <assign variable="names[0]" expression="&quot;Бат-Эрдэнэ&quot;"/>
+            <assign variable="gpas[0]" expression="3.09"/>
+            <assign variable="ids[1]" expression="1002"/>
+            <assign variable="names[1]" expression="&quot;Сарнай&quot;"/>
+            <assign variable="gpas[1]" expression="3.71"/>
+            <assign variable="ids[2]" expression="1003"/>
+            <assign variable="names[2]" expression="&quot;Тэмүүлэн&quot;"/>
+            <assign variable="gpas[2]" expression="1.35"/>
+            <assign variable="count" expression="3"/>
+            <do expression="choice != 0">
+                <output expression="&quot;1.Нэмэх 2.Харах 3.ID-аар хайх 4.Голчоор эрэмбэлэх 0.Гарах&quot;" newline="True"/>
+                <input variable="choice"/>
+                <if expression="choice == 1">
+                    <then>
+                        <if expression="count &lt; 100">
+                            <then>
+                                <output expression="&quot;ID: &quot;" newline="False"/>
+                                <input variable="ids[count]"/>
+                                <output expression="&quot;Нэр: &quot;" newline="False"/>
+                                <input variable="names[count]"/>
+                                <output expression="&quot;Голч: &quot;" newline="False"/>
+                                <input variable="gpas[count]"/>
+                                <assign variable="count" expression="count + 1"/>
+                            </then>
+                            <else>
+                                <output expression="&quot;Жагсаалт дүүрсэн&quot;" newline="True"/>
+                            </else>
+                        </if>
+                    </then>
+                    <else>
+                        <if expression="choice == 2">
+                            <then>
+                                <for variable="i" start="0" end="count - 1" direction="inc" step="1">
+                                    <output expression="ids[i] &amp; &quot;  &quot; &amp; names[i] &amp; &quot;  &quot; &amp; gpas[i]" newline="True"/>
+                                </for>
+                            </then>
+                            <else>
+                                <if expression="choice == 3">
+                                    <then>
+                                        <output expression="&quot;Хайх ID: &quot;" newline="False"/>
+                                        <input variable="id"/>
+                                        <assign variable="idx" expression="FindById(ids, count, id)"/>
+                                        <if expression="idx == -1">
+                                            <then>
+                                                <output expression="&quot;Олдсонгүй&quot;" newline="True"/>
+                                            </then>
+                                            <else>
+                                                <output expression="&quot;Олдлоо: &quot; &amp; names[idx] &amp; &quot; голч &quot; &amp; gpas[idx]" newline="True"/>
+                                            </else>
+                                        </if>
+                                    </then>
+                                    <else>
+                                        <if expression="choice == 4">
+                                            <then>
+                                                <call expression="SortByGpa(ids, names, gpas, count)"/>
+                                                <output expression="&quot;Эрэмбэллээ&quot;" newline="True"/>
+                                            </then>
+                                            <else>
+                                                <if expression="choice != 0">
+                                                    <then>
+                                                        <output expression="&quot;Буруу сонголт&quot;" newline="True"/>
+                                                    </then>
+                                                    <else/>
+                                                </if>
+                                            </else>
+                                        </if>
+                                    </else>
+                                </if>
+                            </else>
+                        </if>
+                    </else>
+                </if>
+            </do>
+            <output expression="&quot;Хадгалаад гарлаа&quot;" newline="True"/>
+        </body>
+    </function>
+    <function name="FindById" type="Integer" variable="result">
+        <parameters>
+            <parameter name="ids" type="Integer" array="True"/>
+            <parameter name="count" type="Integer" array="False"/>
+            <parameter name="id" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <declare name="result, i" type="Integer" array="False" size=""/>
+            <assign variable="result" expression="-1"/>
+            <assign variable="i" expression="0"/>
+            <while expression="result == -1 &amp;&amp; i &lt; count">
+                <if expression="ids[i] == id">
+                    <then>
+                        <assign variable="result" expression="i"/>
+                    </then>
+                    <else/>
+                </if>
+                <assign variable="i" expression="i + 1"/>
+            </while>
+        </body>
+    </function>
+    <function name="SortByGpa" type="None" variable="">
+        <parameters>
+            <parameter name="ids" type="Integer" array="True"/>
+            <parameter name="names" type="String" array="True"/>
+            <parameter name="gpas" type="Real" array="True"/>
+            <parameter name="count" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <declare name="i, j, tmpId" type="Integer" array="False" size=""/>
+            <declare name="tmpGpa" type="Real" array="False" size=""/>
+            <declare name="tmpName" type="String" array="False" size=""/>
+            <for variable="i" start="0" end="count - 2" direction="inc" step="1">
+                <for variable="j" start="0" end="count - 2 - i" direction="inc" step="1">
+                    <if expression="gpas[j] &lt; gpas[j + 1]">
+                        <then>
+                            <assign variable="tmpGpa" expression="gpas[j]"/>
+                            <assign variable="gpas[j]" expression="gpas[j + 1]"/>
+                            <assign variable="gpas[j + 1]" expression="tmpGpa"/>
+                            <assign variable="tmpId" expression="ids[j]"/>
+                            <assign variable="ids[j]" expression="ids[j + 1]"/>
+                            <assign variable="ids[j + 1]" expression="tmpId"/>
+                            <assign variable="tmpName" expression="names[j]"/>
+                            <assign variable="names[j]" expression="names[j + 1]"/>
+                            <assign variable="names[j + 1]" expression="tmpName"/>
+                        </then>
+                        <else/>
+                    </if>
+                </for>
+            </for>
+        </body>
+    </function>
+</flowgorithm>
